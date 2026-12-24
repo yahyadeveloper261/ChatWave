@@ -3,27 +3,35 @@ import jwt from "jsonwebtoken";
 
 export const socketAuth = (socket, next) => {
   try {
-    // Frontend se token receive karna
-    const token = socket.handshake.auth.token;
+    const token = socket.handshake.auth?.token;
 
-    // Token check
     if (!token) {
       return next(new Error("Authentication required"));
     }
 
-    // JWT verify
-    const decoded = jwt.verify(
-      token,
-      process.env.ACCESS_TOKEN_SECRET
-    );
+    const secret = process.env.ACCESS_TOKEN_SECRET;
 
-    // User ID socket mein save karna
+    if (!secret) {
+      console.error("ACCESS_TOKEN_SECRET is missing");
+      return next(new Error("Authentication service unavailable"));
+    }
+
+    const decoded = jwt.verify(token, secret, {
+      algorithms: ["HS256"],
+    });
+
+    if (!decoded.userId) {
+      return next(new Error("Invalid authentication token"));
+    }
+
     socket.userId = decoded.userId;
 
-    // Connection allow
     next();
-
   } catch (error) {
-    next(new Error("Invalid or expired token"));
+    if (error.name === "TokenExpiredError") {
+      return next(new Error("Access token expired"));
+    }
+
+    return next(new Error("Invalid authentication token"));
   }
 };

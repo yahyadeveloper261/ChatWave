@@ -102,6 +102,13 @@ try {
       "name email profilePicture"
     );
 
+    // Broadcast message in real-time
+const io = req.app.get("io");
+
+if (io) {
+  io.to(conversationId).emit("receiveMessage", message);
+}
+
     return res.status(201).json({
       success: true,
       message: "Message sent successfully",

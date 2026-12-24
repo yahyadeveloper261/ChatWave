@@ -1,18 +1,24 @@
 
 import express from "express";
 
+import {
+  loginLimiter,
+  registerLimiter,
+  refreshLimiter,
+} from "../middleware/rateLimiter.js";
+
 import { validate } from "../middleware/validate.js";
 
 import {
   registerSchema,
-  loginSchema
+  loginSchema,
 } from "../validations/authValidation.js";
 
 import {
   registerUser,
   login,
   refreshAccessToken,
-  logout
+  logout,
 } from "../controllers/authController.js";
 
 export const authRouter = express.Router();
@@ -20,6 +26,7 @@ export const authRouter = express.Router();
 // Register
 authRouter.post(
   "/register",
+  registerLimiter,
   validate(registerSchema),
   registerUser
 );
@@ -27,6 +34,7 @@ authRouter.post(
 // Login
 authRouter.post(
   "/login",
+  loginLimiter,
   validate(loginSchema),
   login
 );
@@ -34,6 +42,7 @@ authRouter.post(
 // Refresh Access Token
 authRouter.post(
   "/refresh",
+  refreshLimiter,
   refreshAccessToken
 );
 

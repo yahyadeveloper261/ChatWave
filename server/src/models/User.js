@@ -6,36 +6,44 @@ const userSchema = new mongoose.Schema(
     name: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
+      minlength: 2,
+      maxlength: 50,
     },
 
     email: {
       type: String,
       required: true,
       unique: true,
-      lowercase: true
+      lowercase: true,
+      trim: true,
     },
 
     password: {
       type: String,
-      required: true
+      required: true,
     },
 
     profilePicture: {
       type: String,
-      default: ""
+      default: "",
     },
 
     isOnline: {
       type: Boolean,
-      default: false
+      default: false,
     },
 
     lastSeen: {
       type: Date,
-      default: null
+      default: null,
     },
-    refreshTokenHash:{ type: String, default: null, select: false },
+
+    refreshTokenHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
   },
   { timestamps: true }
 );

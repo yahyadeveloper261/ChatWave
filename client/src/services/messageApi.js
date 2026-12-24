@@ -19,15 +19,27 @@ export const getMessages = async (conversationId, before = "") => {
 };
 
 // Send text message
-export const sendMessage = async (conversationId, text) => {
+// Send text or image message
+export const sendMessage = async (
+  conversationId,
+  text = "",
+  image = null
+) => {
+  const formData = new FormData();
+
+  if (text.trim()) {
+    formData.append("text", text.trim());
+  }
+
+  if (image) {
+    formData.append("image", image);
+  }
+
   const res = await apiFetch(
     `/conversations/${conversationId}/messages`,
     {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ text }),
+      body: formData,
     }
   );
 
@@ -39,7 +51,6 @@ export const sendMessage = async (conversationId, text) => {
 
   return data;
 };
-
 // Mark messages as seen
 export const markMessagesAsSeen = async (conversationId) => {
   const res = await apiFetch(

@@ -1,17 +1,22 @@
 
 import { useEffect, useRef, useState } from "react";
+
 import {
   Send,
   MessageCircle,
   CheckCheck,
   User,
   ArrowLeft,
+  Paperclip,
+  X,
 } from "lucide-react";
 
 import { socket } from "../services/socket";
+
 import {
   getMessages,
   toggleReaction,
+  sendMessage,
 } from "../services/messageApi";
 
 const EMOJIS = ["❤️", "😂", "😮", "😢", "👍", "🔥"];
@@ -30,8 +35,13 @@ const ChatWindow = ({
   const [typingUserId, setTypingUserId] = useState(null);
   const [reactingMessageId, setReactingMessageId] = useState(null);
 
+  // Image states
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
+
   const typingTimeout = useRef(null);
   const messagesEndRef = useRef(null);
+  const imageInputRef = useRef(null);
 
   const conversationId = conversation?._id || conversation?.id;
 
@@ -300,40 +310,88 @@ const ChatWindow = ({
     }
   };
 
-  // Send message
-  const handleSendMessage = (e) => {
+  // Select image
+  const handleImageSelect = (e) => {
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setError("Please select a valid image.");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image size must be less than 5MB.");
+      e.target.value = "";
+      return;
+    }
+
+    setError("");
+    setSelectedImage(file);
+    setImagePreview(URL.createObjectURL(file));
+  };
+
+  // Remove selected image
+  const handleRemoveImage = () => {
+    setSelectedImage(null);
+    setImagePreview("");
+
+    if (imageInputRef.current) {
+      imageInputRef.current.value = "";
+    }
+  };
+
+  // Clean up image preview URL
+  useEffect(() => {
+    return () => {
+      if (imagePreview) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
+
+  // Send text or image message
+  const handleSendMessage = async (e) => {
     e.preventDefault();
 
-    if (!text.trim() || !conversationId || sending) return;
-
-    if (!socket.connected) {
-      setError("Socket is not connected. Please try again.");
+    if (
+      (!text.trim() && !selectedImage) ||
+      !conversationId ||
+      sending
+    ) {
       return;
     }
 
     clearTimeout(typingTimeout.current);
-    socket.emit("stopTyping", { conversationId });
 
-    setSending(true);
-    setError("");
+    if (socket.connected) {
+      socket.emit("stopTyping", { conversationId });
+    }
 
-    socket.emit(
-      "sendMessage",
-      {
+    try {
+      setSending(true);
+      setError("");
+
+      await sendMessage(
         conversationId,
-        text: text.trim(),
-      },
-      (response) => {
-        setSending(false);
+        text,
+        selectedImage
+      );
 
-        if (!response?.success) {
-          setError(response?.message || "Message could not be sent");
-          return;
-        }
+      setText("");
+      setSelectedImage(null);
+      setImagePreview("");
 
-        setText("");
+      if (imageInputRef.current) {
+        imageInputRef.current.value = "";
       }
-    );
+    } catch (err) {
+      setError(err.message || "Message could not be sent");
+    } finally {
+      setSending(false);
+    }
   };
 
   // Other participant
@@ -494,7 +552,7 @@ const ChatWindow = ({
 
                     {/* Message Bubble */}
                     <div
-                      className={`break-words px-3 py-2 shadow-sm ${
+                      className={`break-words overflow-hidden px-3 py-2 shadow-sm ${
                         isOwnMessage
                           ? "rounded-lg rounded-tr-none bg-[#d9fdd3] text-[#111b21]"
                           : "rounded-lg rounded-tl-none bg-white text-[#111b21]"
@@ -506,9 +564,29 @@ const ChatWindow = ({
                         </p>
                       )}
 
-                      <p className="whitespace-pre-wrap text-[14px] leading-relaxed">
-                        {message.text}
-                      </p>
+                      {/* Message Image */}
+                      {message.image && (
+                        <a
+                          href={message.image}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mb-2 block"
+                        >
+                          <img
+                            src={message.image}
+                            alt="Shared image"
+                            loading="lazy"
+                            className="max-h-[300px] w-full rounded-md object-contain"
+                          />
+                        </a>
+                      )}
+
+                      {/* Message Text */}
+                      {message.text && (
+                        <p className="whitespace-pre-wrap text-[14px] leading-relaxed">
+                          {message.text}
+                        </p>
+                      )}
 
                       <div className="mt-1 flex items-center justify-end gap-1.5">
                         <span className="text-[10px] text-gray-500">
@@ -605,10 +683,62 @@ const ChatWindow = ({
           {/* Message Input */}
           <footer className="shrink-0 border-t border-gray-200 bg-[#f0f2f5] px-3 py-3 sm:px-5">
 
+            {/* Image Preview */}
+            {imagePreview && (
+              <div className="mb-3 flex items-start gap-3 rounded-xl border border-gray-200 bg-white p-2 shadow-sm">
+                <img
+                  src={imagePreview}
+                  alt="Selected image preview"
+                  className="h-20 w-20 rounded-lg object-cover"
+                />
+
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-gray-700">
+                    {selectedImage?.name}
+                  </p>
+
+                  <p className="mt-1 text-xs text-gray-500">
+                    Image ready to send
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleRemoveImage}
+                  disabled={sending}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-red-100 hover:text-red-600 disabled:opacity-50"
+                  aria-label="Remove image"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            )}
+
             <form
               onSubmit={handleSendMessage}
               className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 shadow-sm"
             >
+              {/* Hidden Image Input */}
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageSelect}
+                className="hidden"
+              />
+
+              {/* Image Attachment Button */}
+              <button
+                type="button"
+                onClick={() => imageInputRef.current?.click()}
+                disabled={sending}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#54656f] transition hover:bg-gray-100 disabled:opacity-40"
+                aria-label="Attach image"
+                title="Attach image"
+              >
+                <Paperclip size={20} />
+              </button>
+
               <input
                 type="text"
                 value={text}
@@ -619,7 +749,9 @@ const ChatWindow = ({
 
               <button
                 type="submit"
-                disabled={sending || !text.trim()}
+                disabled={
+                  sending || (!text.trim() && !selectedImage)
+                }
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#00a884] text-white transition hover:bg-[#008f72] disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="Send message"
               >

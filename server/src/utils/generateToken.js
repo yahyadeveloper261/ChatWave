@@ -1,12 +1,31 @@
+
 import jwt from "jsonwebtoken";
-export const generateToken = ({userId, role}) => {
+
+export const generateToken = ({ userId, role }) => {
+  const accessSecret = process.env.ACCESS_TOKEN_SECRET;
+  const refreshSecret = process.env.REFRESH_TOKEN_SECRET;
+
+  if (!accessSecret || !refreshSecret) {
+    throw new Error("JWT secrets are missing");
+  }
+
   const accessToken = jwt.sign(
     { userId, role },
-    process.env.ACCESS_TOKEN_SECRET,
-    { expiresIn: "30m" },
+    accessSecret,
+    {
+      expiresIn: "30m",
+      algorithm: "HS256",
+    }
   );
-  const refreshToken = jwt.sign({ userId }, process.env.REFRESH_TOKEN_SECRET, {
-    expiresIn: "7d",
-  });
+
+  const refreshToken = jwt.sign(
+    { userId },
+    refreshSecret,
+    {
+      expiresIn: "7d",
+      algorithm: "HS256",
+    }
+  );
+
   return { accessToken, refreshToken };
 };
