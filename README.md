@@ -212,6 +212,26 @@ npm run preview
 npm run lint
 ```
 
+## 🧪 Demo Accounts
+
+You can use these demo accounts to test ChatWave.
+
+| Account | Email | Password |
+|---|---|---|
+| Demo User 1 | demo1@example.com | demo1@123456 |
+| Demo User 2 | demo2@example.com | demo2@123456 |
+
+### How to Test
+
+1. Login with Demo User 1 in your browser.
+2. Open an Incognito window and login with Demo User 2.
+3. Search for each other.
+4. Start a conversation.
+5. Test real-time messaging, image sharing, typing indicators, and read receipts.
+
+**Note:** These are public demo accounts. Do not use them for personal data.
+
+
 ### 5. Open the Application
 
 Open the local URL displayed by Vite in your browser.
@@ -269,17 +289,27 @@ Real-time functionality includes:
 
 ## 🖼️ Screenshots
 
-Application screenshots will be added here to showcase the ChatWave interface and its features.
+### Home Page
+![ChatWave Home Page](./docs/screenshots/home..png)
 
-<!--
-Add screenshots here later.
+### Login Page
+![ChatWave Login](./docs/screenshots/login.png)
 
-Example:
+### One-to-One Chat
+![ChatWave User 1 Chat](./docs/screenshots/user1-chat.png)
 
-![ChatWave Home](docs/screenshots/home.png)
-![ChatWave Chat](docs/screenshots/chat.png)
-![ChatWave Group Chat](docs/screenshots/group-chat.png)
--->
+![ChatWave User 2 Chat](./docs/screenshots/user2-chat.png)
+
+### Live Chat Preview
+![ChatWave Live Chat](./docs/screenshots/live-chat.jpeg)
+
+## 🎥 Live Demo Video
+
+Watch ChatWave in action:
+
+[![Watch ChatWave Live Demo](https://img.youtube.com/vi/l_Q-9kJu73o/hqdefault.jpg)](https://youtu.be/l_Q-9kJu73o)
+
+[▶ Watch ChatWave Live Demo on YouTube](https://youtu.be/l_Q-9kJu73o)
 
 ## 🚀 Future Improvements
 
