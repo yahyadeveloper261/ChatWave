@@ -17,6 +17,9 @@
 </p>
 
 ---
+live url
+
+https://chatwave.balochyahya753.workers.dev/
 
 ## 📖 About ChatWave
 
